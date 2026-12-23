@@ -1,0 +1,27 @@
+services:
+  lucky-ai:
+    image: 192.168.1.53:9010/dji/lucky-ai:v0.1.0
+    container_name: lucky-ai
+    restart: unless-stopped
+    pull_policy: always
+    ports:
+      - "8889:8889"
+    volumes:
+      # 后端配置模板见 backend/config.example.toml；复制为 backend/config.toml 并填好密钥。
+      - ./backend/config.toml:/app/etc/config.toml:ro
+      # SQLite 动态设置（供应商等）：持久化，重启不丢。
+      - ./data:/app/data
+      # 日志目录：容器内 WORKDIR 是 /app，config 里 log.dir = "logs" 即 /app/logs。
+      # 宿主机目录需归 app 用户（uid 10001）所有，否则启动时写日志会失败退出：
+      #   mkdir -p logs && chown 10001:10001 logs
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8889/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      options:
+        max-size: 50m
+        max-file: "3"

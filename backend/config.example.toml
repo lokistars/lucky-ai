@@ -1,0 +1,76 @@
+# lucky-ai 配置模板
+#
+# 供应商（上游大模型）不在这里配置：全部通过前端管理页 / 后台接口
+#   GET|POST /admin/providers        GET /admin/provider-types
+#   PUT|DELETE /admin/providers/{id}
+# 在线增删改，保存即热生效，数据存 SQLite（storage.path）。
+# 本文件只包含服务器级配置。管理台登录密码可选通过环境变量
+# LUCKY_ADMIN_PASSWORD（兼容 ADMIN_PASSWORD）指定；未设置时每次启动随机生成
+# 8 位字母+数字密码并打印在启动日志。JWT 签名密钥可用 LUCKY_JWT_SECRET
+# （兼容 JWT_SECRET）指定，未设置则每次启动随机生成（重启后需重新登录）。
+
+# 下游 API Key（含每个 Key 的可用模型白名单）不再写在配置文件里：
+# 由管理台「Keys」页 / /admin/keys 维护并持久化到 SQLite api_keys 表。
+# 首次启动（api_keys 为空）会自动生成一个名为 default、允许全部模型的 Key
+# 并打在启动日志里；若老库 settings.gateway_api_key 存在则自动迁移为默认 Key。
+
+[server]
+# 监听地址。
+listen = ":8889"
+shutdown_timeout = "30s"
+# 显式关闭鉴权（下游调用无需 API Key，且按 Key 的模型限制不生效）。
+# 默认 false：所有 /v1 请求都必须携带已启用 API Key（本机回环地址也不例外）。
+allow_anonymous = false
+# 管理界面的路径前缀（不配置默认 ui，即 http://host/ui/）。
+# 不能与 API 前缀冲突（v1 / admin）。
+web_base_url = "ui"
+
+[log]
+level  = "info"    # debug / info / warn / error
+# format 缺省为 text，无需显式设置；需要结构化采集时改 json
+# format = "text"
+# dir 留空 = 输出到 stdout（容器运行时采集）；需要文件轮转时设 "logs"
+# dir          = "logs"
+max_size_mb  = 50    # 单文件上限 MB，超出轮转（仅文件模式）
+max_age_days = 7     # 轮转文件保留天数（仅文件模式）
+# 日志不记录请求/响应原文，也不记录 token 用量（用量只落库，见管理台「用量」页）。
+
+# ---- 动态设置存储（SQLite）----
+# 供应商存进数据库，由前端管理页维护，保存即生效，无需重启。
+[storage]
+path = "data/proxy.db"
+
+# ---- 用量记录（usage_events）----
+[usage]
+# 用量明细保留天数（默认 90）。超期记录在启动时与之后每 24 小时清理一次。
+# 管理台右下角「设置」里保存的值优先于此项（存 SQLite，保存即生效并立即清理一次）。
+retention_days = 90
+
+[upstream]
+# 非流式上游调用超时；流式由下游连接生命周期决定。
+timeout = "5m"
+# 429 / 500 / 502 / 503 / 504 和网络错误会自动重试；
+# 400 / 401 / 404 这类确定性错误不重试，直接透传。
+# 不写等于默认重试 1 次；写 0 表示完全不重试。
+retries = 1
+# 首次重试的等待时间，之后每次翻倍。
+retry_backoff = "500ms"
+
+# ---- 下游限流：滑动窗口内最多放行 requests 个请求 ----
+# 只作用于 POST /v1/chat/completions；requests = 0 表示不限流。
+#[rate_limit]
+#requests = 50
+#window   = "60s"
+
+# ---- 可选：首次启动自动导入种子供应商 ----
+# 仅当数据库为空时生效一次；之后以管理页/数据库为准。
+# 密钥可留空（之后在管理页填写），也可用 ${ENV} 注入（CI/CD 场景）。
+# 支持的 type：openai-compat / claude / gemini / wencore / private-example / mock
+#（详见 backend/README.md）
+# [[providers]]
+# name          = "deepseek"
+# type          = "openai-compat"
+# base_url      = "https://api.deepseek.com/v1"
+# api_key       = ""                    # 或 ${DEEPSEEK_API_KEY}
+# models        = ["deepseek-chat"]
+# default_model = "deepseek-chat"

@@ -1,40 +1,54 @@
-# Compiled class file
-*.class
+build/
+dist/
+logs/
+out/
 
-# Eclipse
-.project
-.classpath
-.settings/
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
 
-# Intellij
-*.ipr
-*.iml
-*.iws
+# Test output
+*.out
+coverage.*
+
+# Dependency directory (uncomment if you don't commit vendor)
+# vendor/
+
+# frontend deps
+node_modules/
+*.tsbuildinfo
+
+# SQLite 动态设置存储
+backend/data/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Go workspace
+go.work
+go.work.sum
+
+# Env files
+.env
+.env.*
+
+# Editor/IDE
 .idea/
+.vscode/
+*.swp
+*.swo
 
-# Maven
-target/
-
-# Gradle
-build
-.gradle
-
-# Log file
-*.log
-log/
-
-# out
-**/out/
-
-# Mac
+# OS files
 .DS_Store
+Thumbs.db
+devloop.yml
+devloop.yaml
 
-# others
-*.jar
-*.war
-*.zip
+# Secrets and large artifacts
+config.toml
 *.tar
-*.tar.gz
-*.pid
-*.orig
-temp/
