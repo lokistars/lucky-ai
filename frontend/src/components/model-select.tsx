@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 const FIXED_DOWN_COLLISION = { side: "none", align: "shift", fallbackAxisSide: "none" } as never;
@@ -184,16 +185,11 @@ export function ModelSelect({ value, onChange, options }: ModelSelectProps) {
                 placeholder="手动添加模型（不在上游列表里的）"
                 className="h-8 flex-1 px-2 text-xs font-mono"
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 px-2"
-                onClick={addCustom}
-                title="添加到已选"
-              >
-                <Plus className="size-3.5" />
-              </Button>
+              <Tooltip content="添加到已选">
+                <Button type="button" variant="outline" size="sm" className="shrink-0 px-2" onClick={addCustom}>
+                  <Plus className="size-3.5" />
+                </Button>
+              </Tooltip>
             </div>
           </Popover.Popup>
         </Popover.Positioner>

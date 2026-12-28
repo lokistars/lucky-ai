@@ -199,6 +199,8 @@ level=INFO event=response session_id=sess-42 trace_id=4bf92f3577b34da6a3ce929d0e
   头取，原样作为日志关联键 `trace_id`，没带 `X-Trace-Id` 时 proxy 自动生成一个，保证
   请求/响应两行始终可关联。出问题时通常是拿响应行的 `status` 筛选，不该再让运维做一次
   跨行关联。
+- **来源地址**：请求行 `remote` 优先取请求的 `Host` 头（裁剪至 128 字符），为空时
+  回退到 TCP 源地址 `r.RemoteAddr`。
 - **请求参数**：`messages` / `tools` / `stop` 是数量，`temperature` / `top_p` /
   `max_tokens` / `response_format` 只在客户端真的传了才输出。刻意区分「传了 0」和
   「没传」——`temperature=0` 是确定性解码，没传则是走上游默认值，两者行为不同。

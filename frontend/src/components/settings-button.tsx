@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Tooltip } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import type { GatewaySettings } from "@/lib/types";
 
@@ -60,9 +61,11 @@ export function SettingsButton({ gatewayKey }: { gatewayKey: string }) {
 
   return (
     <>
-      <Button variant="ghost" size="icon-sm" aria-label="设置" title="设置" onClick={() => setOpen(true)}>
-        <Settings />
-      </Button>
+      <Tooltip content="设置">
+        <Button variant="ghost" size="icon-sm" aria-label="设置" onClick={() => setOpen(true)}>
+          <Settings />
+        </Button>
+      </Tooltip>
       <Dialog
         open={open}
         onOpenChange={(next) => {

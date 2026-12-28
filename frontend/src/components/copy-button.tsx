@@ -1,6 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export function CopyButton({ text, className, title }: { text: string; className?: string; title?: string }) {
@@ -33,17 +34,18 @@ export function CopyButton({ text, className, title }: { text: string; className
   };
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      title={title ?? "复制"}
-      aria-label={title ?? `复制 ${text}`}
-      className={cn(
-        "inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none",
-        className,
-      )}
-    >
-      {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-    </button>
+    <Tooltip content={title ?? "复制"}>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={title ?? `复制 ${text}`}
+        className={cn(
+          "inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none",
+          className,
+        )}
+      >
+        {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+      </button>
+    </Tooltip>
   );
 }

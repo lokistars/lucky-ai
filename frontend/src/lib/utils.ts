@@ -53,11 +53,9 @@ export function fmtPricePerMillion(perToken: string): string {
 
 export function fmtNanoUSD(nano: number): string {
   if (!Number.isFinite(nano)) return "—";
-  const abs = Math.round(Math.abs(nano));
-  if (abs === 0) return "$0.00";
-  const digits = String(abs).padStart(10, "0");
-  const whole = digits.slice(0, -9).replace(/^0+(?=\d)/, "");
-  let frac = digits.slice(-9).replace(/0+$/, "");
-  if (frac.length < 2) frac = frac.padEnd(2, "0");
+  const cents = Math.round(Math.abs(nano) / 10_000_000);
+  if (cents === 0) return "$0.00";
+  const whole = Math.floor(cents / 100);
+  const frac = String(cents % 100).padStart(2, "0");
   return `${nano < 0 ? "-" : ""}$${whole}.${frac}`;
 }

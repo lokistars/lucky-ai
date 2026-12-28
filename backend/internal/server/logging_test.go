@@ -53,6 +53,59 @@ func TestLoggingRecordsRequestAndResponse(t *testing.T) {
 	}
 }
 
+func TestRequestLogRemotePrefersHostHeader(t *testing.T) {
+	logger, buf := captureLogger()
+	s := &Server{
+		keys:      map[string]apiKeyAuth{"k": {ID: 1, Name: "test"}},
+		providers: []provider.Provider{&stubTranslator{reply: "hi"}},
+		log:       logger,
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions",
+		strings.NewReader(`{"model":"stub-model","messages":[{"role":"user","content":"hi"}]}`))
+	req.Header.Set("Authorization", "Bearer k")
+	req.Host = "caller.internal:8889"
+	req.RemoteAddr = "172.17.0.9:43210"
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", w.Code, w.Body.String())
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "remote=caller.internal:8889") {
+		t.Errorf("log should prefer Host header:\n%s", out)
+	}
+	if strings.Contains(out, "172.17.0.9:43210") {
+		t.Errorf("log should not fall back to RemoteAddr when Host is set:\n%s", out)
+	}
+}
+
+func TestRequestLogRemoteFallsBackToRemoteAddr(t *testing.T) {
+	logger, buf := captureLogger()
+	s := &Server{
+		keys:      map[string]apiKeyAuth{"k": {ID: 1, Name: "test"}},
+		providers: []provider.Provider{&stubTranslator{reply: "hi"}},
+		log:       logger,
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions",
+		strings.NewReader(`{"model":"stub-model","messages":[{"role":"user","content":"hi"}]}`))
+	req.Header.Set("Authorization", "Bearer k")
+	req.Host = ""
+	req.RemoteAddr = "172.17.0.9:43210"
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", w.Code, w.Body.String())
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "remote=172.17.0.9:43210") {
+		t.Errorf("log should fall back to RemoteAddr when Host is empty:\n%s", out)
+	}
+}
+
 func doWithHeaders(t *testing.T, s *Server, body string, headers map[string]string) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(body))

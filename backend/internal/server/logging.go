@@ -2,8 +2,6 @@ package server
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,7 +11,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -144,7 +141,7 @@ func loggingMiddleware(logger *slog.Logger, sink UsageSink, next http.Handler) h
 			attrs := []any{
 				"method", r.Method,
 				"path", r.URL.Path,
-				"remote", r.RemoteAddr,
+				"remote", clientAddr(r),
 				"ua", r.UserAgent(),
 				"content_length", r.ContentLength,
 			}
@@ -266,18 +263,7 @@ func responseLevel(status int) slog.Level {
 }
 
 func resolveTraceID(h http.Header) string {
-	if v := headerValue(h, config.TraceIDHeader); v != "" {
-		return v
-	}
-	return newRequestID()
-}
-
-func newRequestID() string {
-	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return strconv.FormatInt(time.Now().UnixNano(), 36)
-	}
-	return hex.EncodeToString(b[:])
+	return headerValue(h, config.TraceIDHeader)
 }
 
 const maxCorrelationLen = 128
@@ -297,6 +283,13 @@ func headerValue(h http.Header, name string) string {
 		return ""
 	}
 	return clip(h.Get(name))
+}
+
+func clientAddr(r *http.Request) string {
+	if host := strings.TrimSpace(r.Host); host != "" {
+		return clip(host)
+	}
+	return r.RemoteAddr
 }
 
 func clip(s string) string {

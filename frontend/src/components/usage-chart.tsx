@@ -1,5 +1,4 @@
-import { type MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from "react";
-
+import { Tooltip } from "@/components/ui/tooltip";
 import type { UsageByModel } from "@/lib/types";
 
 const MAX_BARS = 60;
@@ -81,45 +80,6 @@ export function UsageChart({
   const unit = METRIC_UNIT[metric];
   const valueOfModel = (m: UsageByModel) => (metric === "tokens" ? m.total_tokens : m.requests);
   const valueOfPoint = (d: UsageChartPoint) => (metric === "tokens" ? d.total_tokens : d.requests);
-
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [tip, setTip] = useState<{ idx: number; x: number; y: number; below: boolean } | null>(null);
-  const updateTip = (e: ReactMouseEvent<SVGRectElement>, idx: number) => {
-    const rect = wrapRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const half = Math.min(120, rect.width / 2);
-    setTip({
-      idx,
-      x: Math.min(Math.max(x, half), Math.max(half, rect.width - half)),
-      y,
-      below: y < 140,
-    });
-  };
-
-  const tipVisible = tip !== null;
-  useEffect(() => {
-    if (!tipVisible) return;
-    const clear = () => setTip(null);
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = wrapRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
-        setTip(null);
-      }
-    };
-    window.addEventListener("pointermove", onPointerMove, true);
-    window.addEventListener("blur", clear);
-    document.addEventListener("mouseleave", clear);
-    window.addEventListener("scroll", clear, true);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove, true);
-      window.removeEventListener("blur", clear);
-      document.removeEventListener("mouseleave", clear);
-      window.removeEventListener("scroll", clear, true);
-    };
-  }, [tipVisible]);
 
   if (data.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">该时间范围内没有用量记录。</p>;
@@ -230,21 +190,9 @@ export function UsageChart({
 
   const activeKey = activeModel && series.some((s) => s.key === activeModel) ? activeModel : null;
 
-  const tipIdx = tip && tip.idx < points.length ? tip.idx : null;
-  const tipPoint = tipIdx != null ? points[tipIdx] : null;
-  const tipParts = tipIdx != null ? bars[tipIdx] : null;
-  const tipTotal = tipParts ? tipParts.reduce((s, part) => s + part.value, 0) : 0;
-  const tipRows = tipParts ? [...tipParts].filter((part) => part.value > 0).sort((a, b) => b.value - a.value) : [];
-
   return (
-    <div ref={wrapRef} className="relative" onMouseLeave={() => setTip(null)}>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
-        role="img"
-        aria-label={`每日 ${unit} 按模型堆叠趋势图`}
-        onMouseLeave={() => setTip(null)}
-      >
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`每日 ${unit} 按模型堆叠趋势图`}>
         {ticks.map((tick) => {
           const y = padY + innerH - (tick / axisMax) * innerH;
           return (
@@ -321,52 +269,49 @@ export function UsageChart({
                 </text>
               )}
               {total > 0 && (
-                <rect
-                  x={x}
-                  y={topY}
-                  width={barW}
-                  height={Math.max(1, padY + innerH - topY)}
-                  fill="transparent"
-                  onMouseEnter={(e) => updateTip(e, i)}
-                  onMouseMove={(e) => updateTip(e, i)}
-                  onMouseLeave={() => setTip(null)}
-                />
+                <Tooltip
+                  delay={0}
+                  side="top"
+                  sideOffset={10}
+                  className="max-w-[240px] break-normal"
+                  content={
+                    <>
+                      <div className="font-medium">{p.title}</div>
+                      <div className="mt-1 text-muted-foreground">
+                        合计{" "}
+                        <span className="font-medium text-popover-foreground tabular-nums">
+                          {total.toLocaleString()}
+                        </span>{" "}
+                        {unit}
+                      </div>
+                      {parts.some((part) => part.value > 0) ? (
+                        <div className="mt-1.5 space-y-1 border-t pt-1.5">
+                          {[...parts]
+                            .filter((part) => part.value > 0)
+                            .sort((a, b) => b.value - a.value)
+                            .map((part) => (
+                              <div key={part.key} className="flex items-center justify-between gap-3">
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                  <span className="size-2 shrink-0 rounded-sm" style={{ background: part.color }} />
+                                  <span className="truncate font-mono">{part.name}</span>
+                                </span>
+                                <span className="shrink-0 tabular-nums">{part.value.toLocaleString()}</span>
+                              </div>
+                            ))}
+                        </div>
+                      ) : (
+                        <div className="mt-1 text-muted-foreground">该时段无用量</div>
+                      )}
+                    </>
+                  }
+                >
+                  <rect x={x} y={topY} width={barW} height={Math.max(1, padY + innerH - topY)} fill="transparent" />
+                </Tooltip>
               )}
             </g>
           );
         })}
       </svg>
-      {tip && tipPoint && (
-        <div
-          className="pointer-events-none absolute z-20 w-max max-w-[240px] rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
-          style={{
-            left: tip.x,
-            top: tip.y,
-            transform: tip.below ? "translate(-50%, 12px)" : "translate(-50%, calc(-100% - 12px))",
-          }}
-        >
-          <div className="font-medium">{tipPoint.title}</div>
-          <div className="mt-1 text-muted-foreground">
-            合计 <span className="font-medium text-popover-foreground tabular-nums">{tipTotal.toLocaleString()}</span>{" "}
-            {unit}
-          </div>
-          {tipRows.length > 0 ? (
-            <div className="mt-1.5 space-y-1 border-t pt-1.5">
-              {tipRows.map((part) => (
-                <div key={part.key} className="flex items-center justify-between gap-3">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="size-2 shrink-0 rounded-sm" style={{ background: part.color }} />
-                    <span className="truncate font-mono">{part.name}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">{part.value.toLocaleString()}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-1 text-muted-foreground">该时段无用量</div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

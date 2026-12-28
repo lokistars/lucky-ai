@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import type { AliasRec, APIKeyRec, ProviderRec } from "@/lib/types";
 
@@ -164,9 +165,9 @@ export function KeysPanel({
                   </td>
                   <td className="px-3 py-3">
                     <span className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs" title={k.key}>
-                        {maskKey(k.key)}
-                      </span>
+                      <Tooltip content={k.key}>
+                        <span className="font-mono text-xs">{maskKey(k.key)}</span>
+                      </Tooltip>
                       <CopyButton text={k.key} title="复制 API Key" className="size-5" />
                     </span>
                   </td>
@@ -176,14 +177,19 @@ export function KeysPanel({
                     ) : (
                       <div className="flex max-w-80 flex-wrap items-center gap-1">
                         {k.models.slice(0, 4).map((m) => (
-                          <span key={m} title={modelSet.has(m) ? m : "该模型当前不可用（供应商/别名已禁用或删除）"}>
-                            <Badge
-                              variant={modelSet.has(m) ? "outline" : "destructive"}
-                              className="font-mono text-[11px]"
-                            >
-                              {m}
-                            </Badge>
-                          </span>
+                          <Tooltip
+                            key={m}
+                            content={modelSet.has(m) ? m : "该模型当前不可用（供应商/别名已禁用或删除）"}
+                          >
+                            <span>
+                              <Badge
+                                variant={modelSet.has(m) ? "outline" : "destructive"}
+                                className="font-mono text-[11px]"
+                              >
+                                {m}
+                              </Badge>
+                            </span>
+                          </Tooltip>
                         ))}
                         {k.models.length > 4 && (
                           <Badge variant="outline" className="font-mono text-[11px]">
@@ -191,9 +197,9 @@ export function KeysPanel({
                           </Badge>
                         )}
                         {stale.length > 0 && (
-                          <span className="text-[11px] text-destructive" title={stale.join(", ")}>
-                            {stale.length} 个已失效
-                          </span>
+                          <Tooltip content={stale.join(", ")}>
+                            <span className="text-[11px] text-destructive">{stale.length} 个已失效</span>
+                          </Tooltip>
                         )}
                       </div>
                     )}

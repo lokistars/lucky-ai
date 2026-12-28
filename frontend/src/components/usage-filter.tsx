@@ -9,13 +9,34 @@ export interface UsageFilterValues {
   provider: string;
   model: string;
   host: string;
+  traceId: string;
   key: string;
 }
 
-export const EMPTY_USAGE_FILTER: UsageFilterValues = { provider: "", model: "", host: "", key: "" };
+export const EMPTY_USAGE_FILTER: UsageFilterValues = {
+  provider: "",
+  model: "",
+  host: "",
+  traceId: "",
+  key: "",
+};
 
 export function hasUsageFilter(f: UsageFilterValues): boolean {
-  return f.provider !== "" || f.model !== "" || f.host !== "" || f.key !== "";
+  return f.provider !== "" || f.model !== "" || f.host !== "" || f.traceId !== "" || f.key !== "";
+}
+
+function isHostLiteral(value: string): boolean {
+  const parts = value.split(".");
+  if (parts.length === 4) {
+    return parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+  }
+  if (!value.includes(":")) return false;
+  try {
+    new URL(`http://[${value}]`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function UsageFilterBar({
@@ -29,8 +50,8 @@ export function UsageFilterBar({
   value: UsageFilterValues;
   onChange: (v: UsageFilterValues) => void;
 }) {
-  const [hostDraft, setHostDraft] = useState(value.host);
-  useEffect(() => setHostDraft(value.host), [value.host]);
+  const [queryDraft, setQueryDraft] = useState(value.host || value.traceId);
+  useEffect(() => setQueryDraft(value.host || value.traceId), [value.host, value.traceId]);
 
   const modelOptions = useMemo(() => {
     const set = new Set<string>();
@@ -38,9 +59,12 @@ export function UsageFilterBar({
     return [...set].sort();
   }, [providers]);
 
-  const commitHost = () => {
-    const h = hostDraft.trim();
-    if (h !== value.host) onChange({ ...value, host: h });
+  const commitQuery = () => {
+    const q = queryDraft.trim();
+    const host = q && isHostLiteral(q) ? q : "";
+    const traceId = q && !host ? q : "";
+    if (host === value.host && traceId === value.traceId) return;
+    onChange({ ...value, host, traceId });
   };
 
   return (
@@ -70,15 +94,15 @@ export function UsageFilterBar({
         aria-label="按 Key 过滤"
       />
       <Input
-        value={hostDraft}
-        onChange={(e) => setHostDraft(e.target.value)}
-        onBlur={commitHost}
+        value={queryDraft}
+        onChange={(e) => setQueryDraft(e.target.value)}
+        onBlur={commitQuery}
         onKeyDown={(e) => {
-          if (e.key === "Enter") commitHost();
+          if (e.key === "Enter") commitQuery();
         }}
-        placeholder="host（如 10.0.0.1）"
-        className="h-8 w-36 text-xs"
-        aria-label="按 host 过滤"
+        placeholder="host IP 或 trace_id"
+        className="h-8 w-48 text-xs"
+        aria-label="按 host 或 trace_id 过滤"
       />
       {hasUsageFilter(value) && (
         <button

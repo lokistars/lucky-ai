@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import type { AliasRec, ModelPriceRec, ProviderRec } from "@/lib/types";
 import { fmtPricePerMillion } from "@/lib/utils";
@@ -53,9 +54,9 @@ type PriceGroup = "io" | "cache";
 function PriceValue({ value }: { value: string }) {
   const empty = !value.trim();
   return (
-    <span title={empty ? "未填写，按免费计算" : undefined}>
-      {empty ? <span className="text-muted-foreground">—</span> : fmtPricePerMillion(value)}
-    </span>
+    <Tooltip content={empty ? "未填写，按免费计算" : ""}>
+      <span>{empty ? <span className="text-muted-foreground">—</span> : fmtPricePerMillion(value)}</span>
+    </Tooltip>
   );
 }
 
@@ -73,14 +74,13 @@ function PricePair({
   const f = first.trim() ? fmtPricePerMillion(first) : "—";
   const s = second.trim() ? fmtPricePerMillion(second) : "—";
   return (
-    <span
-      className="font-mono text-xs tabular-nums decoration-muted-foreground/40 underline decoration-dotted underline-offset-4"
-      title={`${firstLabel} ${f} / ${secondLabel} ${s}（每 1M token）`}
-    >
-      <PriceValue value={first} />
-      <span className="mx-1 text-muted-foreground">/</span>
-      <PriceValue value={second} />
-    </span>
+    <Tooltip content={`${firstLabel} ${f} / ${secondLabel} ${s}（每 1M token）`}>
+      <span className="font-mono text-xs tabular-nums decoration-muted-foreground/40 underline decoration-dotted underline-offset-4">
+        <PriceValue value={first} />
+        <span className="mx-1 text-muted-foreground">/</span>
+        <PriceValue value={second} />
+      </span>
+    </Tooltip>
   );
 }
 
@@ -122,12 +122,20 @@ function PriceInputRow({
 function PriceEditActions({ busy, onSave, onCancel }: { busy: boolean; onSave: () => void; onCancel: () => void }) {
   return (
     <div className="flex items-center gap-1">
-      <Button variant="ghost" size="icon-sm" aria-label="保存价格" title="保存" disabled={busy} onClick={onSave}>
-        <Check className="size-3.5" />
-      </Button>
-      <Button variant="ghost" size="icon-sm" aria-label="取消编辑" title="取消" disabled={busy} onClick={onCancel}>
-        <X className="size-3.5" />
-      </Button>
+      <Tooltip content="保存">
+        <span className="inline-flex">
+          <Button variant="ghost" size="icon-sm" aria-label="保存价格" disabled={busy} onClick={onSave}>
+            <Check className="size-3.5" />
+          </Button>
+        </span>
+      </Tooltip>
+      <Tooltip content="取消">
+        <span className="inline-flex">
+          <Button variant="ghost" size="icon-sm" aria-label="取消编辑" disabled={busy} onClick={onCancel}>
+            <X className="size-3.5" />
+          </Button>
+        </span>
+      </Tooltip>
       {busy && <span className="text-[11px] text-muted-foreground">保存中…</span>}
     </div>
   );
@@ -363,9 +371,9 @@ export function ModelsPanel({
                     <tr key={r.key} className="group border-b transition-colors last:border-b-0 hover:bg-muted/40">
                       <td className="px-6 py-3 align-top">
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate font-mono" title={r.name}>
-                            {r.name}
-                          </span>
+                          <Tooltip content={r.name}>
+                            <span className="truncate font-mono">{r.name}</span>
+                          </Tooltip>
                           <CopyButton
                             text={r.name}
                             title={`复制 ${r.name}`}
@@ -413,16 +421,19 @@ export function ModelsPanel({
                               firstLabel="输入"
                               secondLabel="输出"
                             />
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={`编辑 ${r.name} 输入输出价格`}
-                              title="编辑输入 / 输出价格"
-                              disabled={priceBusy || editingPrice !== null}
-                              onClick={() => start("io")}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
+                            <Tooltip content="编辑输入 / 输出价格">
+                              <span className="inline-flex">
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`编辑 ${r.name} 输入输出价格`}
+                                  disabled={priceBusy || editingPrice !== null}
+                                  onClick={() => start("io")}
+                                >
+                                  <Pencil className="size-3.5" />
+                                </Button>
+                              </span>
+                            </Tooltip>
                           </div>
                         )}
                       </td>
@@ -462,16 +473,19 @@ export function ModelsPanel({
                               firstLabel="缓存读取"
                               secondLabel="缓存写入"
                             />
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={`编辑 ${r.name} 缓存价格`}
-                              title="编辑缓存读取 / 写入价格"
-                              disabled={priceBusy || editingPrice !== null}
-                              onClick={() => start("cache")}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
+                            <Tooltip content="编辑缓存读取 / 写入价格">
+                              <span className="inline-flex">
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`编辑 ${r.name} 缓存价格`}
+                                  disabled={priceBusy || editingPrice !== null}
+                                  onClick={() => start("cache")}
+                                >
+                                  <Pencil className="size-3.5" />
+                                </Button>
+                              </span>
+                            </Tooltip>
                           </div>
                         )}
                       </td>
@@ -521,12 +535,9 @@ export function ModelsPanel({
                   </td>
                   <td className="px-3 py-3">
                     {!a.resolved ? (
-                      <span
-                        className="text-xs text-destructive"
-                        title="目标供应商或模型已不存在，使用该别名会返回 model_not_found"
-                      >
-                        目标失效
-                      </span>
+                      <Tooltip content="目标供应商或模型已不存在，使用该别名会返回 model_not_found">
+                        <span className="text-xs text-destructive">目标失效</span>
+                      </Tooltip>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}

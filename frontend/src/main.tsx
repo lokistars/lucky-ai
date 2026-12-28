@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { TooltipProvider } from "./components/ui/tooltip";
 import "./index.css";
 
 window.addEventListener("error", (e) => {
@@ -9,6 +10,8 @@ window.addEventListener("error", (e) => {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>
   </StrictMode>,
 );

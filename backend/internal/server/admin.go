@@ -99,6 +99,7 @@ func usageFilter(r *http.Request) store.UsageFilter {
 		Provider: strings.TrimSpace(q.Get("provider")),
 		Model:    strings.TrimSpace(q.Get("model")),
 		Host:     strings.TrimSpace(q.Get("host")),
+		TraceID:  strings.TrimSpace(q.Get("trace_id")),
 	}
 	if v := strings.TrimSpace(q.Get("key_id")); v != "" {
 		if id, err := strconv.ParseInt(v, 10, 64); err == nil && id > 0 {

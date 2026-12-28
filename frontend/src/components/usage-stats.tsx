@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DateRangePicker } from "@/components/date-range-picker";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   MODEL_COLORS,
   OTHER_COLOR,
@@ -74,6 +75,7 @@ export function UsageStats({
       if (filter.provider) params.set("provider", filter.provider);
       if (filter.model) params.set("model", filter.model);
       if (filter.host) params.set("host", filter.host);
+      if (filter.traceId) params.set("trace_id", filter.traceId);
       if (filter.key) params.set("key_id", filter.key);
       const data = await api<UsageSummary>(`/admin/usage/summary?${params}`, gatewayKey);
       setUsage(data);
@@ -206,14 +208,10 @@ export function UsageStats({
       {usage ? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <div className="group relative rounded-lg border bg-muted/40 p-3.5">
-              <p className="text-xs text-muted-foreground">总 tokens</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{fmtCompact(usage.total_tokens)}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-                输入 {fmtCompact(usage.prompt_tokens)} · 输出 {fmtCompact(usage.completion_tokens)}
-              </p>
-              <div className="absolute top-full left-0 z-30 hidden w-64 pt-2 group-hover:block">
-                <div className="rounded-md border bg-popover p-3 text-xs text-popover-foreground shadow-md">
+            <Tooltip
+              className="w-64 p-3"
+              content={
+                <>
                   <div className="font-medium">总 tokens 明细</div>
                   <div className="mt-0.5 text-[11px] text-muted-foreground">
                     {from} ~ {to}
@@ -246,19 +244,21 @@ export function UsageStats({
                       <span className="tabular-nums">{usage.cache_write_tokens.toLocaleString()}</span>
                     </div>
                   </div>
-                </div>
+                </>
+              }
+            >
+              <div className="rounded-lg border bg-muted/40 p-3.5">
+                <p className="text-xs text-muted-foreground">总 tokens</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums">{fmtCompact(usage.total_tokens)}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                  输入 {fmtCompact(usage.prompt_tokens)} · 输出 {fmtCompact(usage.completion_tokens)}
+                </p>
               </div>
-            </div>
-            <div className="group relative rounded-lg border bg-muted/40 p-3.5">
-              <p className="text-xs text-muted-foreground">总费用</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{fmtNanoUSD(usage.cost_nano)}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-                {usage.unpriced_requests > 0
-                  ? `含 ${usage.unpriced_requests.toLocaleString()} 次未定价请求`
-                  : "按请求时价格快照累计"}
-              </p>
-              <div className="absolute top-full left-0 z-30 hidden w-64 pt-2 group-hover:block">
-                <div className="rounded-md border bg-popover p-3 text-xs text-popover-foreground shadow-md">
+            </Tooltip>
+            <Tooltip
+              className="w-64 p-3"
+              content={
+                <>
                   <div className="font-medium">费用明细（USD）</div>
                   <div className="mt-0.5 text-[11px] text-muted-foreground">
                     {from} ~ {to}
@@ -291,9 +291,19 @@ export function UsageStats({
                       </div>
                     )}
                   </div>
-                </div>
+                </>
+              }
+            >
+              <div className="rounded-lg border bg-muted/40 p-3.5">
+                <p className="text-xs text-muted-foreground">总费用</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums">{fmtNanoUSD(usage.cost_nano)}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                  {usage.unpriced_requests > 0
+                    ? `含 ${usage.unpriced_requests.toLocaleString()} 次未定价请求`
+                    : "按请求时价格快照累计"}
+                </p>
               </div>
-            </div>
+            </Tooltip>
             <div className="rounded-lg border bg-muted/40 p-3.5">
               <p className="text-xs text-muted-foreground">请求数</p>
               <p className="mt-1 text-xl font-semibold tabular-nums">{fmtCompact(usage.requests)}</p>
@@ -398,39 +408,31 @@ export function UsageStats({
                         <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground">
                           {m.provider || "—"}
                         </td>
-                        <td
-                          className="px-4 py-2.5 text-right tabular-nums"
-                          title={`${m.requests.toLocaleString()} 次请求`}
+                        <Tooltip content={`${m.requests.toLocaleString()} 次请求`}>
+                          <td className="px-4 py-2.5 text-right tabular-nums">{fmtCompact(m.requests)}</td>
+                        </Tooltip>
+                        <Tooltip content={`${m.failures.toLocaleString()} 次失败`}>
+                          <td
+                            className={cn("px-4 py-2.5 text-right tabular-nums", m.failures > 0 && "text-destructive")}
+                          >
+                            {fmtCompact(m.failures)}
+                          </td>
+                        </Tooltip>
+                        <Tooltip
+                          content={`${m.prompt_tokens.toLocaleString()} tokens（缓存读取 ${m.cache_read_tokens.toLocaleString()} · 缓存写入 ${m.cache_write_tokens.toLocaleString()}）`}
                         >
-                          {fmtCompact(m.requests)}
-                        </td>
-                        <td
-                          className={cn("px-4 py-2.5 text-right tabular-nums", m.failures > 0 && "text-destructive")}
-                          title={`${m.failures.toLocaleString()} 次失败`}
-                        >
-                          {fmtCompact(m.failures)}
-                        </td>
-                        <td
-                          className="px-4 py-2.5 text-right tabular-nums"
-                          title={`${m.prompt_tokens.toLocaleString()} tokens（缓存读取 ${m.cache_read_tokens.toLocaleString()} · 缓存写入 ${m.cache_write_tokens.toLocaleString()}）`}
-                        >
-                          {fmtCompact(m.prompt_tokens)}
-                        </td>
-                        <td
-                          className="px-4 py-2.5 text-right tabular-nums"
-                          title={`${m.completion_tokens.toLocaleString()} tokens`}
-                        >
-                          {fmtCompact(m.completion_tokens)}
-                        </td>
-                        <td
-                          className="px-4 py-2.5 text-right font-medium tabular-nums"
-                          title={`${m.total_tokens.toLocaleString()} tokens`}
-                        >
-                          {fmtCompact(m.total_tokens)}
-                        </td>
-                        <td
-                          className="px-4 py-2.5 text-right tabular-nums"
-                          title={
+                          <td className="px-4 py-2.5 text-right tabular-nums">{fmtCompact(m.prompt_tokens)}</td>
+                        </Tooltip>
+                        <Tooltip content={`${m.completion_tokens.toLocaleString()} tokens`}>
+                          <td className="px-4 py-2.5 text-right tabular-nums">{fmtCompact(m.completion_tokens)}</td>
+                        </Tooltip>
+                        <Tooltip content={`${m.total_tokens.toLocaleString()} tokens`}>
+                          <td className="px-4 py-2.5 text-right font-medium tabular-nums">
+                            {fmtCompact(m.total_tokens)}
+                          </td>
+                        </Tooltip>
+                        <Tooltip
+                          content={
                             m.unpriced_requests >= m.requests
                               ? "该模型未配置价格"
                               : m.unpriced_requests > 0
@@ -438,12 +440,14 @@ export function UsageStats({
                                 : "按请求时价格快照累计"
                           }
                         >
-                          {m.unpriced_requests >= m.requests ? (
-                            <span className="text-muted-foreground">—</span>
-                          ) : (
-                            fmtNanoUSD(m.cost_nano)
-                          )}
-                        </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums">
+                            {m.unpriced_requests >= m.requests ? (
+                              <span className="text-muted-foreground">—</span>
+                            ) : (
+                              fmtNanoUSD(m.cost_nano)
+                            )}
+                          </td>
+                        </Tooltip>
                       </tr>
                     );
                   })}

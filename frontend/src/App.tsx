@@ -32,6 +32,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip } from "@/components/ui/tooltip";
 import { UsagePanel } from "@/components/usage-panel";
 import { api } from "@/lib/api";
 import { ADMIN_UNAUTHORIZED_EVENT, clearAdminToken, getAdminToken, setAdminToken } from "@/lib/auth";
@@ -450,18 +451,19 @@ function AdminApp({ token, onLogout }: { token: string; onLogout: () => void }) 
             </Button>
             <ThemeToggle />
             <SettingsButton gatewayKey={key} />
-            <Button variant="ghost" size="icon-sm" aria-label="退出登录" title="退出登录" onClick={onLogout}>
-              <LogOut />
-            </Button>
+            <Tooltip content="退出登录">
+              <Button variant="ghost" size="icon-sm" aria-label="退出登录" onClick={onLogout}>
+                <LogOut />
+              </Button>
+            </Tooltip>
           </div>
           {gateway && (
             <div className="flex items-center gap-1.5 rounded-md border bg-muted/50 px-2 py-1.5">
-              <span
-                className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground"
-                title={`网关地址：${gateway.base_url}`}
-              >
-                {gateway.base_url}
-              </span>
+              <Tooltip content={`网关地址：${gateway.base_url}`}>
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
+                  {gateway.base_url}
+                </span>
+              </Tooltip>
               <CopyButton text={gateway.base_url} title="复制网关地址" className="size-5" />
             </div>
           )}
@@ -560,13 +562,6 @@ function AdminApp({ token, onLogout }: { token: string; onLogout: () => void }) 
                       <code className="font-mono text-xs">/llm_ping</code>
                       <span className="text-muted-foreground">上游连通性探测</span>
                     </li>
-                    <li className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline" className="w-16 justify-center">
-                        CRUD
-                      </Badge>
-                      <code className="font-mono text-xs">/admin/providers</code>
-                      <span className="text-muted-foreground">供应商管理（本页所用）</span>
-                    </li>
                   </ul>
                 </CardContent>
               </Card>
@@ -626,15 +621,17 @@ function AdminApp({ token, onLogout }: { token: string; onLogout: () => void }) 
                                     {pr.ms}ms
                                   </span>
                                 ) : (
-                                  <span className="flex flex-col gap-0.5 text-destructive" title={pr.msg}>
-                                    <span className="flex items-center gap-1">
-                                      <CircleAlert className="size-3 shrink-0" />
-                                      探测失败
+                                  <Tooltip content={pr.msg}>
+                                    <span className="flex flex-col gap-0.5 text-destructive">
+                                      <span className="flex items-center gap-1">
+                                        <CircleAlert className="size-3 shrink-0" />
+                                        探测失败
+                                      </span>
+                                      <span className="line-clamp-2 break-all font-mono text-[11px] leading-snug text-destructive/80">
+                                        {pr.msg}
+                                      </span>
                                     </span>
-                                    <span className="line-clamp-2 break-all font-mono text-[11px] leading-snug text-destructive/80">
-                                      {pr.msg}
-                                    </span>
-                                  </span>
+                                  </Tooltip>
                                 )}
                               </div>
                             );
@@ -689,15 +686,16 @@ function AdminApp({ token, onLogout }: { token: string; onLogout: () => void }) 
                         </td>
                         <td className="px-6 py-3">
                           <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label="探测"
-                              title={`探测 ${p.name}（/llm_ping?provider=）`}
-                              onClick={() => void probeProvider(p)}
-                            >
-                              <RadioTower className="size-3.5" />
-                            </Button>
+                            <Tooltip content={`探测 ${p.name}（/llm_ping?provider=）`}>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="探测"
+                                onClick={() => void probeProvider(p)}
+                              >
+                                <RadioTower className="size-3.5" />
+                              </Button>
+                            </Tooltip>
                             <Button variant="ghost" size="icon-sm" aria-label="编辑" onClick={() => startEdit(p)}>
                               <Pencil className="size-3.5" />
                             </Button>
@@ -795,17 +793,18 @@ function AdminApp({ token, onLogout }: { token: string; onLogout: () => void }) 
           <label className="col-span-2 flex flex-col gap-1.5 text-xs font-medium">
             API Key
             <div className="relative">
-              <Input
-                type="password"
-                value={form.api_key}
-                onChange={(e) => setForm({ ...form, api_key: e.target.value })}
-                onFocus={() => setKeyFocused(true)}
-                onBlur={() => setKeyFocused(false)}
-                placeholder={editingId !== null ? "" : "上游密钥"}
-                title={
-                  editingId !== null && editingHasKey && !form.api_key ? "已设置：留空保持不变，输入即替换" : undefined
-                }
-              />
+              <Tooltip
+                content={editingId !== null && editingHasKey && !form.api_key ? "已设置：留空保持不变，输入即替换" : ""}
+              >
+                <Input
+                  type="password"
+                  value={form.api_key}
+                  onChange={(e) => setForm({ ...form, api_key: e.target.value })}
+                  onFocus={() => setKeyFocused(true)}
+                  onBlur={() => setKeyFocused(false)}
+                  placeholder={editingId !== null ? "" : "上游密钥"}
+                />
+              </Tooltip>
               {editingHasKey && !form.api_key && !keyFocused && (
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs tracking-[0.2em] text-foreground/70 select-none">
                   •••••••••
@@ -819,17 +818,19 @@ function AdminApp({ token, onLogout }: { token: string; onLogout: () => void }) 
               <div className="flex-1">
                 <ModelSelect value={formModels} onChange={setFormModels} options={fetchedOptions} />
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="shrink-0 self-start"
-                onClick={() => void fetchModels()}
-                disabled={fetchingModels || !form.base_url.trim()}
-                title={form.base_url.trim() ? "从上游自动拉取模型列表，并自动勾选" : "先填写 Base URL"}
-              >
-                {fetchingModels ? <RefreshCw className="size-4 animate-spin" /> : <ListChecks className="size-4" />}
-                {fetchingModels ? "获取中…" : "获取模型"}
-              </Button>
+              <Tooltip content={form.base_url.trim() ? "从上游自动拉取模型列表，并自动勾选" : "先填写 Base URL"}>
+                <span className="inline-flex shrink-0 self-start">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void fetchModels()}
+                    disabled={fetchingModels || !form.base_url.trim()}
+                  >
+                    {fetchingModels ? <RefreshCw className="size-4 animate-spin" /> : <ListChecks className="size-4" />}
+                    {fetchingModels ? "获取中…" : "获取模型"}
+                  </Button>
+                </span>
+              </Tooltip>
             </div>
             {modelFetchError && (
               <span className="flex items-start gap-1 break-all text-[11px] leading-relaxed text-destructive">

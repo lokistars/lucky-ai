@@ -5,6 +5,7 @@ import { DateRangePicker } from "@/components/date-range-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { Tooltip } from "@/components/ui/tooltip";
 import { EMPTY_USAGE_FILTER, UsageFilterBar, type UsageFilterValues } from "@/components/usage-filter";
 import { api } from "@/lib/api";
 import type { APIKeyRec, ProviderRec, UsageEventsPage } from "@/lib/types";
@@ -59,6 +60,7 @@ export function UsageEvents({
       if (filter.provider) params.set("provider", filter.provider);
       if (filter.model) params.set("model", filter.model);
       if (filter.host) params.set("host", filter.host);
+      if (filter.traceId) params.set("trace_id", filter.traceId);
       if (filter.key) params.set("key_id", filter.key);
       const data = await api<UsageEventsPage>(`/admin/usage/events?${params}`, gatewayKey);
       setEvents(data);
@@ -170,71 +172,73 @@ export function UsageEvents({
               </thead>
               <tbody>
                 {events.events.map((e) => (
-                  <tr
-                    key={e.id}
-                    className="border-b last:border-b-0 hover:bg-muted/40"
-                    title={`trace_id: ${e.trace_id}`}
-                  >
-                    <td className="px-4 py-2.5 text-xs text-muted-foreground">{new Date(e.ts).toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-xs">
-                      {e.key_name ? (
-                        <span title={`key_id: ${e.key_id}`} className="font-medium">
-                          {e.key_name}
-                        </span>
-                      ) : e.key_id ? (
-                        <span className="font-mono text-muted-foreground">#{e.key_id}</span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs">
-                      <div>{e.provider}</div>
-                      {e.host && <div className="mt-0.5 font-normal text-muted-foreground tabular-nums">{e.host}</div>}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs">
-                      <div>{e.model}</div>
-                      {e.upstream_model && (
-                        <div className="mt-0.5 font-normal text-muted-foreground">→ {e.upstream_model}</div>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-muted-foreground">{e.stream ? "流式" : "非流式"}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{e.prompt_tokens.toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{e.completion_tokens.toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-right font-medium tabular-nums">
-                      {e.total_tokens.toLocaleString()}
-                    </td>
-                    <td
-                      className="px-4 py-2.5 text-right text-xs tabular-nums"
-                      title={`缓存读取 ${e.cache_read_tokens.toLocaleString()} tokens · 缓存写入 ${e.cache_write_tokens.toLocaleString()} tokens`}
-                    >
-                      {e.cache_read_tokens || e.cache_write_tokens ? (
-                        `${fmtCompact(e.cache_read_tokens)} / ${fmtCompact(e.cache_write_tokens)}`
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td
-                      className="px-4 py-2.5 text-right text-xs tabular-nums"
-                      title={
-                        e.priced
-                          ? `输入 ${fmtNanoUSD(e.input_cost_nano)} · 输出 ${fmtNanoUSD(e.output_cost_nano)} · 缓存读 ${fmtNanoUSD(e.cache_read_cost_nano)} · 缓存写 ${fmtNanoUSD(e.cache_write_cost_nano)}`
-                          : "该模型请求时未配置价格"
-                      }
-                    >
-                      {e.priced ? fmtNanoUSD(e.total_cost_nano) : <span className="text-muted-foreground">—</span>}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Badge variant={e.status < 400 ? "success" : "destructive"} className="tabular-nums">
-                        {e.status}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-xs tabular-nums">
-                      {e.stream && e.ttfb_ms ? `${e.ttfb_ms}ms` : "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-xs tabular-nums">
-                      {e.latency_ms ? `${e.latency_ms}ms` : "—"}
-                    </td>
-                  </tr>
+                  <Tooltip key={e.id} content={e.trace_id ? `trace_id: ${e.trace_id}` : ""}>
+                    <tr className="border-b last:border-b-0 hover:bg-muted/40">
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">{new Date(e.ts).toLocaleString()}</td>
+                      <td className="px-4 py-2.5 text-xs">
+                        {e.key_name ? (
+                          <Tooltip content={`key_id: ${e.key_id}`}>
+                            <span className="font-medium">{e.key_name}</span>
+                          </Tooltip>
+                        ) : e.key_id ? (
+                          <span className="font-mono text-muted-foreground">#{e.key_id}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs">
+                        <div>{e.provider}</div>
+                        {e.host && (
+                          <div className="mt-0.5 font-normal text-muted-foreground tabular-nums">{e.host}</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs">
+                        <div>{e.model}</div>
+                        {e.upstream_model && (
+                          <div className="mt-0.5 font-normal text-muted-foreground">→ {e.upstream_model}</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">{e.stream ? "流式" : "非流式"}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">{e.prompt_tokens.toLocaleString()}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">{e.completion_tokens.toLocaleString()}</td>
+                      <td className="px-4 py-2.5 text-right font-medium tabular-nums">
+                        {e.total_tokens.toLocaleString()}
+                      </td>
+                      <Tooltip
+                        content={`缓存读取 ${e.cache_read_tokens.toLocaleString()} tokens · 缓存写入 ${e.cache_write_tokens.toLocaleString()} tokens`}
+                      >
+                        <td className="px-4 py-2.5 text-right text-xs tabular-nums">
+                          {e.cache_read_tokens || e.cache_write_tokens ? (
+                            `${fmtCompact(e.cache_read_tokens)} / ${fmtCompact(e.cache_write_tokens)}`
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                      </Tooltip>
+                      <Tooltip
+                        content={
+                          e.priced
+                            ? `输入 ${fmtNanoUSD(e.input_cost_nano)} · 输出 ${fmtNanoUSD(e.output_cost_nano)} · 缓存读 ${fmtNanoUSD(e.cache_read_cost_nano)} · 缓存写 ${fmtNanoUSD(e.cache_write_cost_nano)}`
+                            : "该模型请求时未配置价格"
+                        }
+                      >
+                        <td className="px-4 py-2.5 text-right text-xs tabular-nums">
+                          {e.priced ? fmtNanoUSD(e.total_cost_nano) : <span className="text-muted-foreground">—</span>}
+                        </td>
+                      </Tooltip>
+                      <td className="px-4 py-2.5">
+                        <Badge variant={e.status < 400 ? "success" : "destructive"} className="tabular-nums">
+                          {e.status}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-xs tabular-nums">
+                        {e.stream && e.ttfb_ms ? `${e.ttfb_ms}ms` : "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-xs tabular-nums">
+                        {e.latency_ms ? `${e.latency_ms}ms` : "—"}
+                      </td>
+                    </tr>
+                  </Tooltip>
                 ))}
                 {events.events.length === 0 && (
                   <tr>

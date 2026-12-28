@@ -909,6 +909,7 @@ type UsageFilter struct {
 	Provider string
 	Model    string
 	Host     string
+	TraceID  string
 	KeyID    int64
 }
 
@@ -926,6 +927,10 @@ func usageWhere(from, to int64, f UsageFilter) (string, []any) {
 	if f.Host != "" {
 		where += " AND host = ?"
 		args = append(args, f.Host)
+	}
+	if f.TraceID != "" {
+		where += " AND trace_id = ?"
+		args = append(args, f.TraceID)
 	}
 	if f.KeyID > 0 {
 		where += " AND key_id = ?"
